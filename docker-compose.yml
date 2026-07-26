@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./models:/app/../models          # ovoz va model fayllari
+      - ./voices:/app/../voices
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+
+  # Keyingi bosqichda qo'shiladi:
+  # postgres:
+  #   image: postgres:16-alpine
+  # redis:
+  #   image: redis:7-alpine

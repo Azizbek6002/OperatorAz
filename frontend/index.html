@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OperatorX — Super Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .dropzone.dragover { border-color: #3b82f6; background: #eff6ff; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen" x-data="adminApp()" x-cloak>
+
+  <!-- Login Screen -->
+  <div x-show="!isLoggedIn" class="min-h-screen flex items-center justify-center">
+    <div class="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md">
+      <h1 class="text-2xl font-bold text-center mb-2">OperatorX</h1>
+      <p class="text-gray-500 text-center mb-6">Super Admin panel</p>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Token</label>
+          <input type="password" x-model="token" 
+                 class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                 placeholder="opx-super-admin-token-...">
+        </div>
+        <button @click="login()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition">
+          Kirish
+        </button>
+        <p class="text-xs text-gray-400 text-center">Token README.md faylida bor</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div x-show="isLoggedIn" class="min-h-screen">
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-10">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">OX</div>
+          <span class="font-semibold text-lg">OperatorX Admin</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="text-sm text-gray-500" x-text="apiBase"></span>
+          <button @click="logout()" class="text-sm text-red-600 hover:underline">Chiqish</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto px-4 py-6">
+      <!-- Tabs -->
+      <div class="flex gap-2 mb-6 border-b border-gray-200">
+        <button @click="tab = 'voices'" 
+                :class="tab === 'voices' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'"
+                class="px-4 py-2 border-b-2 font-medium text-sm">
+          Ovozlar
+        </button>
+        <button @click="tab = 'operators'; loadOperators()" 
+                :class="tab === 'operators' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500'"
+                class="px-4 py-2 border-b-2 font-medium text-sm">
+          Operatorlar
+        </button>
+      </div>
+
+      <!-- ========== VOICES TAB ========== -->
+      <div x-show="tab === 'voices'">
+        <!-- Upload Card -->
+        <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <h2 class="text-lg font-semibold mb-4">Yangi ovoz yuklash</h2>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Til</label>
+              <select x-model="upload.language" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                <option value="uz">O'zbek</option>
+                <option value="ru">Rus</option>
+                <option value="en">Ingliz</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Jins</label>
+              <select x-model="upload.gender" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                <option value="male">Erkak</option>
+                <option value="female">Ayol</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Fayl</label>
+              <input type="file" accept=".wav,.mp3,.flac,.ogg" @change="upload.file = $event.target.files[0]"
+                     class="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+            </div>
+          </div>
+
+          <button @click="uploadVoice()" :disabled="!upload.file || uploading"
+                  class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white px-5 py-2.5 rounded-lg font-medium transition">
+            <span x-show="!uploading">Yuklash</span>
+            <span x-show="uploading">Yuklanmoqda...</span>
+          </button>
+
+          <div x-show="uploadResult" class="mt-4 p-4 rounded-lg" 
+               :class="uploadResult?.analysis?.is_valid ? 'bg-green-50 text-green-800' : 'bg-yellow-50 text-yellow-800'">
+            <template x-if="uploadResult">
+              <div>
+                <p class="font-medium" x-text="uploadResult.message"></p>
+                <p class="text-sm mt-1">
+                  Ball: <strong x-text="uploadResult.analysis?.quality_score"></strong> | 
+                  Davomiylik: <span x-text="uploadResult.analysis?.duration_sec + 's'"></span> | 
+                  <span x-text="uploadResult.analysis?.is_valid ? 'Yaroqli ✓' : 'Yaroqsiz ✗'"></span>
+                </p>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Voices List -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold">Yuklangan ovozlar</h2>
+            <button @click="loadVoices()" class="text-sm text-blue-600 hover:underline">Yangilash</button>
+          </div>
+
+          <div x-show="voices.length === 0" class="text-gray-400 text-center py-8">
+            Hali ovoz yuklanmagan
+          </div>
+
+          <div class="space-y-3">
+            <template x-for="v in voices" :key="v.path">
+              <div class="flex items-center justify-between p-4 border border-gray-100 rounded-lg hover:bg-gray-50">
+                <div>
+                  <div class="font-medium" x-text="v.name"></div>
+                  <div class="text-sm text-gray-500">
+                    <span x-text="v.language.toUpperCase()"></span> · 
+                    <span x-text="v.gender"></span> · 
+                    <span x-text="v.duration_sec + 's'"></span> · 
+                    <span x-text="v.sample_rate + ' Hz'"></span>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                        :class="v.is_valid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                        x-text="v.is_valid ? 'Yaroqli (' + v.quality_score + ')' : 'Yaroqsiz'">
+                  </span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== OPERATORS TAB ========== -->
+      <div x-show="tab === 'operators'">
+        <!-- Create Operator -->
+        <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <h2 class="text-lg font-semibold mb-4">Yangi Operator yaratish</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Nomi</label>
+              <input type="text" x-model="newOp.name" placeholder="O'zbek Ayol Operator v1"
+                     class="w-full border border-gray-300 rounded-lg px-3 py-2">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Uslub</label>
+              <input type="text" x-model="newOp.style" placeholder="friendly / formal / sales"
+                     class="w-full border border-gray-300 rounded-lg px-3 py-2">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Til</label>
+              <select x-model="newOp.language" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                <option value="uz">O'zbek</option>
+                <option value="ru">Rus</option>
+                <option value="en">Ingliz</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Jins</label>
+              <select x-model="newOp.gender" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                <option value="male">Erkak</option>
+                <option value="female">Ayol</option>
+              </select>
+            </div>
+          </div>
+          <button @click="createOperator()" :disabled="!newOp.name"
+                  class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white px-5 py-2.5 rounded-lg font-medium">
+            Yaratish
+          </button>
+        </div>
+
+        <!-- Operators List -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold">Operatorlar</h2>
+            <button @click="loadOperators()" class="text-sm text-blue-600 hover:underline">Yangilash</button>
+          </div>
+
+          <div x-show="operators.length === 0" class="text-gray-400 text-center py-8">
+            Hali Operator yaratilmagan
+          </div>
+
+          <div class="space-y-4">
+            <template x-for="op in operators" :key="op.id">
+              <div class="border border-gray-200 rounded-xl p-5">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <h3 class="font-semibold text-lg" x-text="op.name"></h3>
+                    <p class="text-sm text-gray-500 mt-1">
+                      <span x-text="op.language.toUpperCase()"></span> · 
+                      <span x-text="op.gender"></span> · 
+                      <span x-text="op.style"></span>
+                    </p>
+                    <p class="text-xs text-gray-400 mt-1" x-text="'ID: ' + op.id"></p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-medium"
+                        :class="{
+                          'bg-green-100 text-green-800': op.status === 'ready',
+                          'bg-yellow-100 text-yellow-800': op.status === 'draft',
+                          'bg-gray-100 text-gray-600': op.status === 'archived'
+                        }"
+                        x-text="op.status">
+                  </span>
+                </div>
+
+                <div class="mt-4 flex gap-2">
+                  <button @click="evaluateOperator(op.id)" 
+                          class="text-sm bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-3 py-1.5 rounded-lg">
+                    Baholash
+                  </button>
+                  <button @click="showReport(op.id)" 
+                          class="text-sm bg-gray-50 text-gray-700 hover:bg-gray-100 px-3 py-1.5 rounded-lg">
+                    Hisobot
+                  </button>
+                </div>
+
+                <!-- Evaluation result -->
+                <div x-show="op.evaluation" class="mt-4 p-4 bg-gray-50 rounded-lg text-sm">
+                  <p class="font-medium mb-2">Baholash natijasi:</p>
+                  <template x-if="op.evaluation">
+                    <div>
+                      <p x-text="op.evaluation.summary"></p>
+                      <div class="grid grid-cols-3 gap-2 mt-2 text-xs">
+                        <div>Tabiiylik: <strong x-text="op.evaluation.scores.naturalness"></strong></div>
+                        <div>Aniqlik: <strong x-text="op.evaluation.scores.pronunciation"></strong></div>
+                        <div>Stabililik: <strong x-text="op.evaluation.scores.stability"></strong></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Modal -->
+      <div x-show="reportModal" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" @click.self="reportModal = false">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-auto p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Baholash hisoboti</h3>
+            <button @click="reportModal = false" class="text-gray-400 hover:text-gray-600">✕</button>
+          </div>
+          <pre class="whitespace-pre-wrap text-sm bg-gray-50 p-4 rounded-lg" x-text="currentReport"></pre>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div x-show="toast" x-transition class="fixed bottom-6 right-6 bg-gray-900 text-white px-5 py-3 rounded-lg shadow-lg text-sm z-50"
+           x-text="toast"></div>
+    </div>
+  </div>
+
+  <script>
+    function adminApp() {
+      return {
+        isLoggedIn: false,
+        token: localStorage.getItem('opx_token') || 'opx-super-admin-token-7f3a9c2e1b8d4f6a',
+        apiBase: 'http://localhost:8000',
+        tab: 'voices',
+        voices: [],
+        operators: [],
+        uploading: false,
+        uploadResult: null,
+        toast: '',
+        reportModal: false,
+        currentReport: '',
+
+        upload: {
+          language: 'uz',
+          gender: 'male',
+          file: null
+        },
+        newOp: {
+          name: '',
+          language: 'uz',
+          gender: 'female',
+          style: 'friendly'
+        },
+
+        init() {
+          if (localStorage.getItem('opx_token')) {
+            this.isLoggedIn = true;
+            this.loadVoices();
+          }
+        },
+
+        async login() {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/admin/me`, {
+              headers: { 'X-Admin-Token': this.token }
+            });
+            if (!res.ok) throw new Error('Token noto\'g\'ri');
+            localStorage.setItem('opx_token', this.token);
+            this.isLoggedIn = true;
+            this.loadVoices();
+            this.showToast('Muvaffaqiyatli kirdingiz');
+          } catch (e) {
+            this.showToast('Xato: ' + e.message);
+          }
+        },
+
+        logout() {
+          localStorage.removeItem('opx_token');
+          this.isLoggedIn = false;
+        },
+
+        headers() {
+          return { 'X-Admin-Token': this.token };
+        },
+
+        async loadVoices() {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/admin/voices`, { headers: this.headers() });
+            const data = await res.json();
+            this.voices = data.voices || [];
+          } catch (e) {
+            this.showToast('Ovozlarni yuklab bo\'lmadi');
+          }
+        },
+
+        async uploadVoice() {
+          if (!this.upload.file) return;
+          this.uploading = true;
+          this.uploadResult = null;
+          try {
+            const form = new FormData();
+            form.append('file', this.upload.file);
+            form.append('language', this.upload.language);
+            form.append('gender', this.upload.gender);
+
+            const res = await fetch(`${this.apiBase}/api/v1/admin/voices/upload`, {
+              method: 'POST',
+              headers: this.headers(),
+              body: form
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Xato');
+            this.uploadResult = data;
+            this.loadVoices();
+            this.showToast('Ovoz muvaffaqiyatli yuklandi');
+          } catch (e) {
+            this.showToast('Xato: ' + e.message);
+          } finally {
+            this.uploading = false;
+          }
+        },
+
+        async loadOperators() {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/admin/operators`, { headers: this.headers() });
+            const data = await res.json();
+            this.operators = data.operators || [];
+          } catch (e) {
+            this.showToast('Operatorlarni yuklab bo\'lmadi');
+          }
+        },
+
+        async createOperator() {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/admin/operators`, {
+              method: 'POST',
+              headers: { ...this.headers(), 'Content-Type': 'application/json' },
+              body: JSON.stringify(this.newOp)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Xato');
+            this.showToast('Operator yaratildi: ' + data.name);
+            this.newOp.name = '';
+            this.loadOperators();
+          } catch (e) {
+            this.showToast('Xato: ' + e.message);
+          }
+        },
+
+        async evaluateOperator(id) {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/admin/operators/${id}/evaluate`, {
+              method: 'POST',
+              headers: this.headers()
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'Xato');
+            this.showToast('Baholash yakunlandi');
+            this.loadOperators();
+          } catch (e) {
+            this.showToast('Xato: ' + e.message);
+          }
+        },
+
+        async showReport(id) {
+          try {
+            const res = await fetch(`${this.apiBase}/api/v1/admin/operators/${id}/report`, {
+              headers: this.headers()
+            });
+            const data = await res.json();
+            this.currentReport = data.report || 'Hisobot topilmadi';
+            this.reportModal = true;
+          } catch (e) {
+            this.showToast('Hisobotni olishda xato');
+          }
+        },
+
+        showToast(msg) {
+          this.toast = msg;
+          setTimeout(() => this.toast = '', 3000);
+        }
+      }
+    }
+  </script>
+</body>
+</html>

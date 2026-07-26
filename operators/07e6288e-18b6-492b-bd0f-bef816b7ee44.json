@@ -1,0 +1,35 @@
+{
+  "id": "07e6288e-18b6-492b-bd0f-bef816b7ee44",
+  "name": "Diana",
+  "language": "uz",
+  "gender": "female",
+  "style": "friendly",
+  "description": null,
+  "status": "draft",
+  "reference_voices": [],
+  "evaluation": {
+    "scores": {
+      "naturalness": 20.0,
+      "pronunciation": 15.0,
+      "emotion_style": 10.0,
+      "stability": 10.0,
+      "phone_quality": 5.0,
+      "latency": 80.0
+    },
+    "strengths": [],
+    "weaknesses": [
+      "Hech qanday sifatli reference ovoz topilmadi",
+      "Telefon liniyasi (8kHz) sifati hali past baholangan"
+    ],
+    "recommendations": [
+      "models/tts/uz/female/ papkasiga kamida 3 soniyalik toza .wav yuklang",
+      "Telefon sifatidagi audio namunalar qo'shing",
+      "Uzunroq va tabiiy gapirilgan audio namunalar qo'shing"
+    ],
+    "summary": "Hali tayyor emas. Asosiy reference ovozlarni yuklang.",
+    "evaluated_at": "2026-07-26T06:37:53.140446Z"
+  },
+  "created_at": "2026-07-26T06:37:43.562656Z",
+  "updated_at": "2026-07-26T06:37:53.140479Z",
+  "version": "0.1.0"
+}
