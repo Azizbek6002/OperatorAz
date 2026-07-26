@@ -1,4 +1,4 @@
-# OperatorX — AI Operator ishlab chiqarish platformasi
+# OperatorR — AI Operator ishlab chiqarish platformasi
 
 Yuqori sifatli ovozli AI Operatorlarni yaratish, baholash va keyin sotish uchun platforma.
 
