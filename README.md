@@ -16,7 +16,7 @@ Yuqori sifatli ovozli AI Operatorlarni yaratish, baholash va keyin sotish uchun 
 
 ```bash
 # Loyihani oching
-cd OperatorX   # yoki yuklab olgan papka
+cd OperatorR   # yoki yuklab olgan papka
 
 # Backend
 cd backend
